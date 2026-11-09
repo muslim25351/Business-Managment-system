@@ -1,32 +1,17 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import type { Prisma, User } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { adminOnly } from '../middleware/auth';
 import { badRequest, notFound } from '../lib/errors';
 import { getId, optionalString, paged, paginate } from '../lib/http';
 import { audit } from '../lib/audit';
 import { num } from '../lib/money';
-import { passwordSchema } from './auth.routes';
+import { passwordSchema, publicUser } from '../lib/users';
 
 export const usersRouter = Router();
 usersRouter.use(adminOnly);
-
-export function publicUser(u: User) {
-  return {
-    id: u.id,
-    name: u.name,
-    email: u.email,
-    phone: u.phone,
-    role: u.role,
-    isActive: u.isActive,
-    canApplyDiscount: u.canApplyDiscount,
-    maxDiscountPercent: u.maxDiscountPercent.toString(),
-    lastLoginAt: u.lastLoginAt,
-    createdAt: u.createdAt,
-  };
-}
 
 const baseUser = {
   name: z.string().trim().min(2, 'Name is required').max(100),

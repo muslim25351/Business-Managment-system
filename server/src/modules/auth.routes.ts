@@ -7,7 +7,7 @@ import { badRequest, conflict, unauthorized } from '../lib/errors';
 import { authenticate, signToken } from '../middleware/auth';
 import { audit } from '../lib/audit';
 import { getSettings, invalidateSettings } from '../lib/settings';
-import { publicUser } from './users.routes';
+import { passwordSchema, publicUser } from '../lib/users';
 
 export const authRouter = Router();
 
@@ -19,12 +19,6 @@ const loginLimiter = rateLimit({
   message: { error: { code: 'RATE_LIMITED', message: 'Too many login attempts. Try again in 15 minutes.' } },
 });
 
-export const passwordSchema = z
-  .string()
-  .min(8, 'Password must be at least 8 characters')
-  .max(128)
-  .regex(/[A-Za-z]/, 'Password must contain a letter')
-  .regex(/\d/, 'Password must contain a number');
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email'),

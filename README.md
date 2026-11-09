@@ -184,6 +184,7 @@ The container applies pending migrations on start (`prisma migrate deploy`) and 
 | server | `npm run db:migrate:dev` | create a new migration after editing `schema.prisma` |
 | server | `npm run db:seed` | seed settings, categories and admin |
 | server | `npm test` | unit tests |
+| server | `npm run test:e2e -- <api-url>` | end-to-end workflow test (fresh test DB only; creates data) |
 | client | `npm run dev` / `npm run build` | dev server / production bundle |
 
 See [docs/API.md](docs/API.md) for the endpoint reference.

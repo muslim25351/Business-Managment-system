@@ -1,0 +1,348 @@
+// Household Equipment Shop Management System - database schema
+// All monetary values use NUMERIC (Decimal). All timestamps are stored in UTC
+// and converted to the configured business timezone for display/reporting.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ------------------------------------------------------------------
+// Enums
+// ------------------------------------------------------------------
+
+/// System roles. RBAC is enforced in backend middleware.
+enum Role {
+  ADMIN
+  SALESPERSON
+}
+
+enum MovementType {
+  INITIAL // opening stock when the product is registered
+  STOCK_IN // goods received from supplier
+  SALE // goods sold
+  SALE_REVERSAL // goods returned to stock because a sale was refunded/cancelled
+  ADJUSTMENT // manual correction by admin (damage, loss, count correction)
+}
+
+enum SaleStatus {
+  COMPLETED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  MOBILE_MONEY
+  OTHER
+}
+
+enum ExpenseCategory {
+  RENT
+  ELECTRICITY
+  TRANSPORTATION
+  SALARIES
+  MAINTENANCE
+  OTHER
+}
+
+enum NotificationType {
+  LOW_STOCK
+  OUT_OF_STOCK
+  SALE
+  STOCK_IN
+  ADJUSTMENT
+  REFUND
+  SYSTEM
+}
+
+// ------------------------------------------------------------------
+// Users & security
+// ------------------------------------------------------------------
+
+model User {
+  id                 String    @id @default(uuid())
+  name               String
+  email              String    @unique
+  phone              String?
+  passwordHash       String
+  role               Role      @default(SALESPERSON)
+  isActive           Boolean   @default(true)
+  canApplyDiscount   Boolean   @default(false)
+  maxDiscountPercent Decimal   @default(0) @db.Decimal(5, 2)
+  /// Incremented on password reset / deactivation to invalidate issued JWTs
+  tokenVersion       Int       @default(0)
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  sales         Sale[]              @relation("SaleSalesperson")
+  refundedSales Sale[]              @relation("SaleRefundedBy")
+  stockEntries  StockEntry[]
+  movements     InventoryMovement[]
+  expenses      Expense[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
+
+  @@index([role, isActive])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+// ------------------------------------------------------------------
+// Catalog
+// ------------------------------------------------------------------
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+model Supplier {
+  id           String       @id @default(uuid())
+  name         String       @unique
+  phone        String?
+  email        String?
+  address      String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  products     Product[]
+  stockEntries StockEntry[]
+}
+
+model Product {
+  id            String   @id @default(uuid())
+  name          String
+  sku           String   @unique
+  description   String?
+  imageUrl      String?
+  categoryId    String
+  supplierId    String?
+  /// Current (weighted-average) purchase cost per unit
+  purchasePrice Decimal  @db.Decimal(12, 2)
+  sellingPrice  Decimal  @db.Decimal(12, 2)
+  /// Current quantity on hand. A CHECK constraint keeps it >= 0.
+  quantity      Int      @default(0)
+  minStockLevel Int      @default(5)
+  /// Archived products are hidden from sale but keep their history
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category     Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  supplier     Supplier?           @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  stockEntries StockEntry[]
+  movements    InventoryMovement[]
+  saleItems    SaleItem[]
+  notifications Notification[]
+
+  @@index([categoryId])
+  @@index([name])
+  @@index([isActive, quantity])
+}
+
+// ------------------------------------------------------------------
+// Inventory
+// ------------------------------------------------------------------
+
+/// Immutable record of goods received. Never updated or deleted.
+model StockEntry {
+  id           String   @id @default(uuid())
+  entryNumber  Int      @unique @default(autoincrement())
+  productId    String
+  supplierId   String?
+  quantity     Int
+  unitCost     Decimal  @db.Decimal(12, 2)
+  totalCost    Decimal  @db.Decimal(14, 2)
+  referenceNo  String?
+  notes        String?
+  receivedAt   DateTime
+  receivedById String
+  createdAt    DateTime @default(now())
+
+  product    Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  supplier   Supplier?          @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  receivedBy User               @relation(fields: [receivedById], references: [id], onDelete: Restrict)
+  movement   InventoryMovement?
+
+  @@index([productId])
+  @@index([receivedAt])
+}
+
+/// Ledger of every quantity change. Never updated or deleted.
+model InventoryMovement {
+  id             String       @id @default(uuid())
+  productId      String
+  type           MovementType
+  /// Positive for stock coming in, negative for stock going out
+  quantityChange Int
+  balanceAfter   Int
+  unitCost       Decimal?     @db.Decimal(12, 2)
+  reason         String?
+  stockEntryId   String?      @unique
+  saleId         String?
+  performedById  String
+  createdAt      DateTime     @default(now())
+
+  product     Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  stockEntry  StockEntry? @relation(fields: [stockEntryId], references: [id], onDelete: Restrict)
+  sale        Sale?       @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  performedBy User        @relation(fields: [performedById], references: [id], onDelete: Restrict)
+
+  @@index([productId, createdAt])
+  @@index([type, createdAt])
+  @@index([saleId])
+}
+
+// ------------------------------------------------------------------
+// Sales
+// ------------------------------------------------------------------
+
+model Sale {
+  id              String     @id @default(uuid())
+  /// Human-friendly sequential receipt number
+  receiptNumber   Int        @unique @default(autoincrement())
+  /// Idempotency key generated by the POS client to block duplicate submissions
+  clientRequestId String     @unique
+  salespersonId   String
+  customerName    String?
+  notes           String?
+  subtotal        Decimal    @db.Decimal(14, 2)
+  discountAmount  Decimal    @default(0) @db.Decimal(14, 2)
+  /// Amount actually paid (revenue)
+  totalAmount     Decimal    @db.Decimal(14, 2)
+  /// Cost of goods sold for this sale (sum of item costs at time of sale)
+  totalCost       Decimal    @db.Decimal(14, 2)
+  status          SaleStatus @default(COMPLETED)
+  refundedAt      DateTime?
+  refundedById    String?
+  refundReason    String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  salesperson User                @relation("SaleSalesperson", fields: [salespersonId], references: [id], onDelete: Restrict)
+  refundedBy  User?               @relation("SaleRefundedBy", fields: [refundedById], references: [id], onDelete: Restrict)
+  items       SaleItem[]
+  payments    Payment[]
+  movements   InventoryMovement[]
+  notifications Notification[]
+
+  @@index([createdAt])
+  @@index([salespersonId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// Snapshot of each product line at the time of sale.
+model SaleItem {
+  id          String  @id @default(uuid())
+  saleId      String
+  productId   String
+  productName String
+  sku         String
+  quantity    Int
+  unitPrice   Decimal @db.Decimal(12, 2)
+  unitCost    Decimal @db.Decimal(12, 2)
+  lineTotal   Decimal @db.Decimal(14, 2)
+  lineCost    Decimal @db.Decimal(14, 2)
+
+  sale    Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([saleId])
+  @@index([productId])
+}
+
+model Payment {
+  id        String        @id @default(uuid())
+  saleId    String
+  method    PaymentMethod
+  amount    Decimal       @db.Decimal(14, 2)
+  reference String?
+  createdAt DateTime      @default(now())
+
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([saleId])
+  @@index([method])
+}
+
+// ------------------------------------------------------------------
+// Finance, notifications, settings
+// ------------------------------------------------------------------
+
+model Expense {
+  id           String          @id @default(uuid())
+  title        String
+  category     ExpenseCategory
+  amount       Decimal         @db.Decimal(14, 2)
+  description  String?
+  expenseDate  DateTime
+  recordedById String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  recordedBy User @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([expenseDate])
+  @@index([category])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  type      NotificationType
+  title     String
+  message   String
+  /// null = visible to all admins
+  userId    String?
+  productId String?
+  saleId    String?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  sale    Sale?    @relation(fields: [saleId], references: [id], onDelete: SetNull)
+
+  @@index([isRead, createdAt])
+  @@index([userId])
+}
+
+/// Singleton row (id = 1)
+model BusinessSettings {
+  id                       Int      @id @default(1)
+  shopName                 String   @default("My Household Shop")
+  address                  String?
+  phone                    String?
+  email                    String?
+  taxId                    String?
+  currency                 String   @default("USD")
+  timezone                 String   @default("UTC")
+  receiptFooter            String   @default("Thank you for shopping with us!")
+  defaultMinStockLevel     Int      @default(5)
+  /// Adjustments whose absolute quantity is >= this value raise an alert
+  adjustmentAlertThreshold Int      @default(10)
+  updatedAt                DateTime @updatedAt
+}

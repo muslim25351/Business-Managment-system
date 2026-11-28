@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle, Input, NativeSelect, Skeleton } from '@/components/ui/primitives';
 import { Receipt, downloadReceiptPdf } from '@/components/Receipt';
+import { printElement } from '@/lib/print';
 import { ProductThumb } from './ProductsPage';
 
 interface CartLine {
@@ -88,6 +89,29 @@ export default function PosPage() {
     requestId.current = crypto.randomUUID();
   }
 
+  /**
+   * Enter in the search box adds the product whose SKU matches exactly, or the only
+   * result. Barcode scanners type the code and press Enter, so scanning just works.
+   */
+  function onSearchKey(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const term = search.trim().toLowerCase();
+    if (!term) return;
+    const list = products.data?.data ?? [];
+    const match = list.find((p) => p.sku.toLowerCase() === term) ?? (list.length === 1 ? list[0] : undefined);
+    if (!match) {
+      toast.info(list.length ? 'Several products match. Tap the one you want.' : `No available product matches "${search.trim()}"`);
+      return;
+    }
+    add(match);
+    setSearch('');
+  }
+
+  const cartRef = useRef<HTMLDivElement>(null);
+  const receiptRef = useRef<HTMLDivElement>(null);
+  const itemCount = cart.reduce((s, l) => s + l.quantity, 0);
+
   const checkout = useMutation({
     mutationFn: async () =>
       (
@@ -116,13 +140,20 @@ export default function PosPage() {
   const canCheckout = cart.length > 0 && !discountError && !checkout.isPending;
 
   return (
-    <div>
-      <PageHeader title="Point of Sale" description="Search products, build the cart and complete the sale" />
-      <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
+    <div className={cn(cart.length > 0 && 'pb-24 xl:pb-0')}>
+      <PageHeader title="Point of Sale" description="Search or scan a product, build the cart and complete the sale" />
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         {/* Product picker */}
-        <Card>
+        <Card className="min-w-0">
           <div className="flex flex-col gap-2 border-b p-4 sm:flex-row">
-            <SearchInput value={search} onChange={setSearch} placeholder="Search by name or SKU…" className="flex-1" autoFocus />
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              onKeyDown={onSearchKey}
+              placeholder="Search by name, or scan / type a SKU and press Enter"
+              className="flex-1"
+              autoFocus
+            />
             <NativeSelect className="sm:w-48" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Category">
               <option value="">All categories</option>
               {categories.data?.map((c) => (
@@ -144,14 +175,19 @@ export default function PosPage() {
                   onClick={() => add(p)}
                   disabled={left <= 0}
                   className={cn(
-                    'group flex flex-col rounded-lg border bg-card p-3 text-left transition hover:border-primary hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50',
+                    'group relative flex flex-col rounded-lg border bg-card p-3 text-left transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0',
                     inCart > 0 && 'border-primary ring-1 ring-primary',
                   )}
                 >
+                  {inCart > 0 && (
+                    <span className="absolute right-2 top-2 flex h-6 min-w-[1.5rem] items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular animate-in zoom-in-50">
+                      {inCart}
+                    </span>
+                  )}
                   <ProductThumb url={p.imageUrl} size={48} />
                   <p className="mt-2 line-clamp-2 text-sm font-medium leading-tight">{p.name}</p>
                   <p className="text-xs text-muted-foreground">{p.sku}</p>
-                  <div className="mt-auto flex items-end justify-between gap-1 pt-2">
+                  <div className="mt-auto flex flex-wrap items-end justify-between gap-1 pt-2">
                     <span className="font-semibold tabular">{money(p.sellingPrice)}</span>
                     <StockBadge status={p.stockStatus} quantity={left} />
                   </div>
@@ -165,11 +201,15 @@ export default function PosPage() {
         </Card>
 
         {/* Cart */}
-        <Card className="h-fit xl:sticky xl:top-20">
+        <Card ref={cartRef} className="h-fit min-w-0 scroll-mt-20 xl:sticky xl:top-20">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="flex items-center gap-2">
               <ShoppingCart className="h-4 w-4" /> Cart
-              {cart.length > 0 && <span className="text-sm font-normal text-muted-foreground">({cart.length})</span>}
+              {cart.length > 0 && (
+                <span className="text-sm font-normal text-muted-foreground">
+                  ({itemCount} item{itemCount === 1 ? '' : 's'})
+                </span>
+              )}
             </CardTitle>
             {cart.length > 0 && (
               <Button variant="ghost" size="sm" onClick={reset}>
@@ -179,55 +219,62 @@ export default function PosPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {cart.length === 0 ? (
-              <p className="rounded-md border border-dashed py-10 text-center text-sm text-muted-foreground">
-                Tap a product to add it to the cart
-              </p>
+              <div className="flex flex-col items-center gap-2 rounded-md border border-dashed py-10 text-center text-sm text-muted-foreground">
+                <ShoppingCart className="h-8 w-8 text-muted-foreground/50" />
+                <p>Tap a product, or scan its barcode, to add it</p>
+              </div>
             ) : (
               <div className="max-h-[38vh] space-y-2 overflow-y-auto pr-1">
                 {cart.map((l) => (
-                  <div key={l.product.id} className="flex items-center gap-2 rounded-md border p-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{l.product.name}</p>
-                      <p className="text-xs text-muted-foreground tabular">
-                        {money(l.product.sellingPrice)} · {l.product.quantity} available
-                      </p>
-                    </div>
-                    <div className="flex items-center">
-                      <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => setQty(l.product.id, l.quantity - 1)} aria-label="Decrease">
-                        <Minus />
-                      </Button>
-                      <Input
-                        className="h-7 w-12 px-1 text-center tabular"
-                        type="number"
-                        min={1}
-                        max={l.product.quantity}
-                        value={l.quantity}
-                        onChange={(e) => setQty(l.product.id, Number(e.target.value))}
-                        aria-label="Quantity"
-                      />
+                  <div key={l.product.id} className="rounded-md border p-2.5 animate-in fade-in-0 slide-in-from-top-1">
+                    <div className="flex items-start gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium" title={l.product.name}>
+                          {l.product.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground tabular">
+                          {money(l.product.sellingPrice)} each · {l.product.quantity} available
+                        </p>
+                      </div>
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="icon"
-                        className="h-7 w-7"
-                        onClick={() => setQty(l.product.id, l.quantity + 1)}
-                        disabled={l.quantity >= l.product.quantity}
-                        aria-label="Increase"
+                        className="-mr-1 -mt-1 h-7 w-7 text-muted-foreground hover:text-destructive"
+                        onClick={() => setCart((c) => c.filter((x) => x.product.id !== l.product.id))}
+                        aria-label={`Remove ${l.product.name}`}
                       >
-                        <Plus />
+                        <Trash2 />
                       </Button>
                     </div>
-                    <span className="w-20 text-right text-sm font-medium tabular">
-                      {money(Number(l.product.sellingPrice) * l.quantity)}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() => setCart((c) => c.filter((x) => x.product.id !== l.product.id))}
-                      aria-label="Remove"
-                    >
-                      <Trash2 className="text-destructive" />
-                    </Button>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <div className="flex items-center">
+                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => setQty(l.product.id, l.quantity - 1)} aria-label="Decrease">
+                          <Minus />
+                        </Button>
+                        <Input
+                          className="h-7 w-12 px-1 text-center tabular"
+                          type="number"
+                          min={1}
+                          max={l.product.quantity}
+                          value={l.quantity}
+                          onChange={(e) => setQty(l.product.id, Number(e.target.value))}
+                          aria-label="Quantity"
+                        />
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={() => setQty(l.product.id, l.quantity + 1)}
+                          disabled={l.quantity >= l.product.quantity}
+                          aria-label="Increase"
+                        >
+                          <Plus />
+                        </Button>
+                      </div>
+                      <span className="text-right text-sm font-semibold tabular">
+                        {money(Number(l.product.sellingPrice) * l.quantity)}
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -240,7 +287,7 @@ export default function PosPage() {
               </div>
               {canDiscount ? (
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="flex-1 text-muted-foreground">Discount</span>
                     <NativeSelect
                       className="h-8 w-20"
@@ -301,7 +348,18 @@ export default function PosPage() {
                     placeholder="Amount tendered"
                     value={amountTendered}
                     onChange={(e) => setAmountTendered(e.target.value)}
+                    aria-label="Amount tendered"
                   />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 shrink-0"
+                    disabled={total <= 0}
+                    onClick={() => setAmountTendered(total.toFixed(2))}
+                  >
+                    Exact
+                  </Button>
                   {change !== null && (
                     <span className={cn('whitespace-nowrap tabular', change < 0 ? 'text-destructive' : 'text-success')}>
                       {change < 0 ? `Short ${money(-change)}` : `Change ${money(change)}`}
@@ -328,6 +386,23 @@ export default function PosPage() {
         </Card>
       </div>
 
+      {/* Phones and tablets: the cart sits below the products, so keep the total in reach */}
+      {cart.length > 0 && (
+        <div className="no-print fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 p-3 shadow-[0_-4px_16px_rgb(15_23_42/0.08)] backdrop-blur animate-in slide-in-from-bottom-4 lg:left-60 xl:hidden">
+          <div className="mx-auto flex max-w-3xl items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground">
+                {itemCount} item{itemCount === 1 ? '' : 's'} in cart
+              </p>
+              <p className="text-lg font-semibold tabular">{money(total)}</p>
+            </div>
+            <Button size="lg" variant="success" onClick={() => cartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              <ShoppingCart /> Checkout
+            </Button>
+          </div>
+        </div>
+      )}
+
       <Modal
         open={!!completed}
         onOpenChange={(o) => !o && setCompleted(null)}
@@ -339,14 +414,21 @@ export default function PosPage() {
             <Button variant="outline" onClick={() => completed && downloadReceiptPdf(completed, settings)}>
               <Download /> PDF
             </Button>
-            <Button variant="outline" onClick={() => window.print()}>
+            <Button variant="outline" onClick={() => printElement(receiptRef.current?.querySelector<HTMLElement>('.print-area'))}>
               <Printer /> Print
             </Button>
             <Button onClick={() => setCompleted(null)}>New sale</Button>
           </>
         }
       >
-        {completed && <Receipt sale={completed} settings={settings} className="rounded-md border" />}
+        {completed && (
+          <div ref={receiptRef}>
+            <div className="mb-1 flex items-center justify-center gap-2 text-sm font-medium text-success">
+              <CheckCircle2 className="h-5 w-5" /> {completed.receiptNo} · {money(completed.totalAmount)}
+            </div>
+            <Receipt sale={completed} settings={settings} className="rounded-md border" />
+          </div>
+        )}
       </Modal>
     </div>
   );

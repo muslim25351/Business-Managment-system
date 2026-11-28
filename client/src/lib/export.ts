@@ -75,7 +75,7 @@ export function downloadPdfReport(opts: {
       head: [s.head],
       body: s.body.map((r) => r.map((c) => (c == null ? '' : String(c)))),
       styles: { fontSize: 9, cellPadding: 4 },
-      headStyles: { fillColor: [30, 58, 95] },
+      headStyles: { fillColor: [111, 70, 42] },
       columnStyles: Object.fromEntries((s.numeric ?? []).map((i) => [i, { halign: 'right' as const }])),
     });
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 24;

@@ -30,6 +30,7 @@ A full-stack web application for running a household equipment and kitchen appli
 - The POS works with a USB barcode scanner: scanning a product's SKU (or typing it and pressing Enter) adds it to the cart. On phones and tablets a sticky bar keeps the total and **Checkout** in reach.
 
 **Interface**
+- "Buna" colour palette inspired by the coffee ceremony: espresso sidebar, roasted-coffee buttons, jebena-clay highlights and cream surfaces. Chart colours (clay, teal, violet) are validated for colour-blind separation and contrast in both themes. All colours are CSS variables in `client/src/index.css`.
 - Light and dark theme (follows the operating system until you pick one with the moon / sun button).
 - Responsive from phone to wide desktop; receipts print on 80 mm paper from any screen.
 - Can only apply discounts if the admin allows it, and only up to their limit.

@@ -15,14 +15,21 @@ import {
 import { bucketLabel, money, number } from '@/lib/format';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton } from './ui/primitives';
 
-/** Validated categorical palette (fixed order, never cycled). */
-export const SERIES = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'];
+/**
+ * Categorical series colours, in fixed order and never cycled. Defined per theme in
+ * index.css (--chart-1..3) and validated in both modes for colour-blind separation on
+ * all pairs and >= 3:1 contrast on the card surface. Charts here show at most 3 series.
+ */
+export const SERIES = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)'];
 // Theme tokens (CSS variables) so charts follow light / dark mode
 const GRID = 'hsl(var(--border))';
 const AXIS = { fontSize: 11, fill: 'hsl(var(--muted-foreground))' };
 const CURSOR_FILL = 'hsl(var(--muted) / 0.7)';
 
 const truncate = (v: string, n: number) => (v.length > n ? `${v.slice(0, n - 1)}…` : v);
+
+/** Legend labels use the text colour; the dot beside each label carries the series colour. */
+const legendText = (value: string) => <span style={{ color: 'hsl(var(--muted-foreground))' }}>{value}</span>;
 
 /** Category-axis label on one line (Recharts would otherwise wrap long names). */
 function RankTick({ x, y, payload }: { x?: number; y?: number; payload?: { value: string } }) {
@@ -153,7 +160,7 @@ export function TimeBarChart({
             />
           }
         />
-        {series.length > 1 && <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />}
+        {series.length > 1 && <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} formatter={legendText} />}
         {series.map((s, i) => (
           <Bar key={s.key} dataKey={s.key} name={s.name} fill={SERIES[i]} radius={[4, 4, 0, 0]} maxBarSize={36} />
         ))}
@@ -191,7 +198,7 @@ export function TimeLineChart({
           cursor={{ stroke: 'hsl(var(--muted-foreground))', strokeDasharray: '3 3' }}
           content={<ChartTooltip format={format} labelFormatter={(l) => bucketLabel(l, unit)} />}
         />
-        {series.length > 1 && <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />}
+        {series.length > 1 && <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} formatter={legendText} />}
         {series.map((s, i) => (
           <Line
             key={s.key}

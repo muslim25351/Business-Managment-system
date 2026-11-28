@@ -13,7 +13,7 @@ function currentTheme(): Theme {
 
 function apply(theme: Theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark');
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b1120' : '#1e3a5f');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#100c0a' : '#241914');
 }
 
 export function useTheme() {

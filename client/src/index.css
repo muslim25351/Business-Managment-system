@@ -3,62 +3,74 @@
 @tailwind utilities;
 
 @layer base {
+  /*
+   * "Buna" palette, after the Ethiopian coffee ceremony the shop sells for:
+   * espresso (sidebar), roasted coffee (primary), jebena clay (accent),
+   * cream (surfaces), coffee-leaf green (success), saffron (warning).
+   */
   :root {
-    --background: 220 20% 97%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 213 52% 25%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 214 32% 93%;
-    --secondary-foreground: 222 47% 15%;
-    --muted: 214 25% 94%;
-    --muted-foreground: 215 16% 42%;
-    --accent: 38 92% 50%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 72% 51%;
+    --background: 36 33% 97%;
+    --foreground: 22 30% 12%;
+    --card: 40 40% 99.5%;
+    --card-foreground: 22 30% 12%;
+    --popover: 40 40% 99.5%;
+    --popover-foreground: 22 30% 12%;
+    --primary: 24 45% 30%;
+    --primary-foreground: 36 60% 98%;
+    --secondary: 33 28% 92%;
+    --secondary-foreground: 22 30% 16%;
+    --muted: 33 25% 93%;
+    --muted-foreground: 25 12% 40%;
+    --accent: 14 65% 46%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 354 70% 46%;
     --destructive-foreground: 0 0% 100%;
-    --success: 152 60% 34%;
+    --success: 150 52% 30%;
     --success-foreground: 0 0% 100%;
-    --warning: 32 92% 42%;
+    --warning: 36 88% 30%;
     --warning-foreground: 0 0% 100%;
-    --border: 214 24% 88%;
-    --input: 214 24% 84%;
-    --ring: 213 52% 35%;
+    --border: 30 20% 87%;
+    --input: 30 16% 80%;
+    --ring: 24 45% 40%;
     --radius: 0.6rem;
-    --sidebar: 213 52% 17%;
-    --sidebar-foreground: 213 30% 90%;
+    --sidebar: 20 30% 11%;
+    --sidebar-foreground: 32 30% 88%;
+    /* Chart series (validated: colour-blind separation + 3:1 contrast on the card surface) */
+    --chart-1: #c4532a;
+    --chart-2: #00849e;
+    --chart-3: #7d4fc0;
   }
 
   .dark {
     color-scheme: dark;
-    --background: 222 30% 8%;
-    --foreground: 210 30% 95%;
-    --card: 222 27% 11%;
-    --card-foreground: 210 30% 95%;
-    --popover: 222 27% 13%;
-    --popover-foreground: 210 30% 95%;
-    --primary: 213 85% 66%;
-    --primary-foreground: 222 47% 9%;
-    --secondary: 220 20% 18%;
-    --secondary-foreground: 210 30% 92%;
-    --muted: 220 20% 16%;
-    --muted-foreground: 215 16% 66%;
-    --accent: 38 92% 55%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 75% 62%;
-    --destructive-foreground: 0 0% 100%;
-    --success: 152 55% 50%;
-    --success-foreground: 222 47% 9%;
-    --warning: 38 92% 58%;
-    --warning-foreground: 222 47% 9%;
-    --border: 220 18% 20%;
-    --input: 220 18% 25%;
-    --ring: 213 85% 66%;
-    --sidebar: 222 33% 6%;
-    --sidebar-foreground: 213 25% 85%;
+    --background: 20 16% 7%;
+    --foreground: 33 28% 92%;
+    --card: 20 14% 10.5%;
+    --card-foreground: 33 28% 92%;
+    --popover: 20 14% 12%;
+    --popover-foreground: 33 28% 92%;
+    --primary: 28 62% 62%;
+    --primary-foreground: 20 30% 9%;
+    --secondary: 20 12% 17%;
+    --secondary-foreground: 33 25% 90%;
+    --muted: 20 12% 15%;
+    --muted-foreground: 30 12% 65%;
+    --accent: 14 72% 58%;
+    --accent-foreground: 20 30% 9%;
+    --destructive: 354 80% 66%;
+    --destructive-foreground: 20 30% 9%;
+    --success: 150 45% 52%;
+    --success-foreground: 20 30% 9%;
+    --warning: 40 85% 58%;
+    --warning-foreground: 20 30% 9%;
+    --border: 20 10% 20%;
+    --input: 20 10% 26%;
+    --ring: 28 62% 62%;
+    --sidebar: 20 22% 5%;
+    --sidebar-foreground: 32 22% 84%;
+    --chart-1: #e06b43;
+    --chart-2: #1fadc6;
+    --chart-3: #8a63dc;
   }
 
   * {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Download, Printer, Undo2 } from 'lucide-react';
@@ -12,12 +12,14 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { Badge, Card, CardContent, CardHeader, CardTitle, Table, TBody, TD, TH, THead, TR, Textarea } from '@/components/ui/primitives';
 import { Receipt, downloadReceiptPdf } from '@/components/Receipt';
+import { printElement } from '@/lib/print';
 
 export default function SaleDetailPage() {
   const { id } = useParams();
   const { isAdmin, settings } = useAuth();
   const [refundOpen, setRefundOpen] = useState(false);
   const [reason, setReason] = useState('');
+  const receiptRef = useRef<HTMLDivElement>(null);
   const q = useQuery({ queryKey: ['sales', id], queryFn: async () => (await api.get<Sale>(`/sales/${id}`)).data });
   const refund = useApiMutation(async () => (await api.post<Sale>(`/sales/${id}/refund`, { reason })).data, {
     success: 'Sale refunded and stock returned to inventory',
@@ -47,7 +49,7 @@ export default function SaleDetailPage() {
             <Button variant="outline" onClick={() => downloadReceiptPdf(s, settings)}>
               <Download /> PDF
             </Button>
-            <Button variant="outline" onClick={() => window.print()}>
+            <Button variant="outline" onClick={() => printElement(receiptRef.current?.querySelector<HTMLElement>('.print-area'))}>
               <Printer /> Print receipt
             </Button>
             {isAdmin && s.status === 'COMPLETED' && (
@@ -58,8 +60,20 @@ export default function SaleDetailPage() {
           </>
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
-        <div className="space-y-6">
+      {s.status === 'REFUNDED' && (
+        <div className="mb-6 flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/6 p-4 text-sm">
+          <Undo2 className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+          <div>
+            <p className="font-medium text-destructive">This sale was refunded</p>
+            <p className="text-muted-foreground">
+              {dateTime(s.refundedAt)} by {s.refundedBy?.name ?? '—'}
+              {s.refundReason && ` · “${s.refundReason}”`}. Items were returned to stock; the record is kept for auditing.
+            </p>
+          </div>
+        </div>
+      )}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader className="flex-row items-center justify-between space-y-0">
               <CardTitle>Items</CardTitle>
@@ -98,20 +112,14 @@ export default function SaleDetailPage() {
               {s.payments[0]?.reference && <Row label="Payment reference" value={s.payments[0].reference} />}
               {s.customerName && <Row label="Customer" value={s.customerName} />}
               <Row label="Subtotal" value={money(s.subtotal)} />
-              <Row label="Discount" value={`-${money(s.discountAmount)}`} />
+              <Row label="Discount" value={Number(s.discountAmount) > 0 ? `-${money(s.discountAmount)}` : '—'} />
               <Row label="Amount paid" value={<b>{money(s.totalAmount)}</b>} />
               {isAdmin && <Row label="Cost of goods" value={money(s.totalCost)} />}
               {isAdmin && <Row label="Gross profit" value={money(s.grossProfit)} />}
-              {s.status === 'REFUNDED' && (
-                <>
-                  <Row label="Refunded" value={`${dateTime(s.refundedAt)} by ${s.refundedBy?.name ?? '—'}`} />
-                  <Row label="Refund reason" value={s.refundReason} />
-                </>
-              )}
             </CardContent>
           </Card>
         </div>
-        <Card className="h-fit p-2">
+        <Card ref={receiptRef} className="h-fit p-2">
           <Receipt sale={s} settings={settings} />
         </Card>
       </div>
@@ -123,9 +131,19 @@ export default function SaleDetailPage() {
         confirmLabel="Refund sale"
         destructive
         loading={refund.isPending}
+        confirmDisabled={reason.trim().length < 5}
         onConfirm={() => refund.mutate(undefined)}
       >
-        <Textarea placeholder="Reason for refund (required)" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} />
+        <div className="space-y-1">
+          <Textarea
+            placeholder="Reason for refund (required)"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            rows={3}
+            autoFocus
+          />
+          <p className="text-xs text-muted-foreground">At least 5 characters. Saved with the sale and in the audit log.</p>
+        </div>
       </ConfirmDialog>
     </div>
   );

@@ -74,8 +74,8 @@ export default function StockInPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Stock In" description="Record goods received from suppliers. Quantities are added to existing stock and every entry is kept in history." />
-      <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
-        <Card className="h-fit">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
+        <Card className="h-fit min-w-0">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <PackagePlus className="h-4 w-4" /> New stock entry
@@ -158,7 +158,7 @@ function StockEntryHistory() {
   const totals = (q.data as unknown as { totals?: { quantity: number; totalCost: number } })?.totals;
 
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader className="pb-0">
         <CardTitle>Stock entry history</CardTitle>
       </CardHeader>
@@ -181,8 +181,8 @@ function StockEntryHistory() {
               <TH className="text-right">Qty</TH>
               <TH className="text-right">Unit cost</TH>
               <TH className="text-right">Total</TH>
-              <TH>Supplier / ref</TH>
-              <TH>By</TH>
+              <TH className="min-w-[150px]">Supplier / ref</TH>
+              <TH className="hidden 2xl:table-cell">By</TH>
             </TR>
           </THead>
           <TBody>
@@ -202,7 +202,7 @@ function StockEntryHistory() {
                   {s.supplier?.name ?? '—'}
                   {s.referenceNo && <div className="text-xs">Ref {s.referenceNo}</div>}
                 </TD>
-                <TD className="text-muted-foreground">{s.receivedBy.name}</TD>
+                <TD className="hidden whitespace-nowrap text-muted-foreground 2xl:table-cell">{s.receivedBy.name}</TD>
               </TR>
             ))}
           </TBody>

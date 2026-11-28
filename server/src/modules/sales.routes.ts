@@ -98,6 +98,8 @@ salesRouter.post('/', async (req, res) => {
     return;
   }
 
+  const { currency } = await getSettings();
+
   // Merge duplicate product lines
   const qtyByProduct = new Map<string, number>();
   for (const it of input.items) qtyByProduct.set(it.productId, (qtyByProduct.get(it.productId) ?? 0) + it.quantity);
@@ -189,7 +191,7 @@ salesRouter.post('/', async (req, res) => {
           data: {
             type: 'SALE',
             title: 'Sale completed',
-            message: `${receiptNo(created.receiptNumber)}: ${lines.reduce((s, l) => s + l.quantity, 0)} item(s), total ${totalAmount.toFixed(2)} by ${user.name}.`,
+            message: `${receiptNo(created.receiptNumber)}: ${lines.reduce((s, l) => s + l.quantity, 0)} item(s), total ${currency} ${totalAmount.toFixed(2)} by ${user.name}.`,
             saleId: created.id,
           },
         });
@@ -274,6 +276,7 @@ salesRouter.post('/:id/refund', adminOnly, async (req, res) => {
   const { reason } = z
     .object({ reason: z.string().trim().min(5, 'Please give a reason (min 5 characters)').max(500) })
     .parse(req.body);
+  const { currency } = await getSettings();
 
   const sale = await prisma.$transaction(
     async (tx) => {
@@ -303,7 +306,7 @@ salesRouter.post('/:id/refund', adminOnly, async (req, res) => {
         data: {
           type: 'REFUND',
           title: 'Sale refunded',
-          message: `${receiptNo(s.receiptNumber)} (${s.totalAmount.toFixed(2)}) was refunded by ${req.user!.name}. Reason: ${reason}`,
+          message: `${receiptNo(s.receiptNumber)} (${currency} ${s.totalAmount.toFixed(2)}) was refunded by ${req.user!.name}. Reason: ${reason}`,
           saleId: s.id,
         },
       });

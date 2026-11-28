@@ -17,8 +17,23 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton } f
 
 /** Validated categorical palette (fixed order, never cycled). */
 export const SERIES = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'];
-const GRID = 'hsl(214 24% 90%)';
-const AXIS = { fontSize: 11, fill: 'hsl(215 16% 42%)' };
+// Theme tokens (CSS variables) so charts follow light / dark mode
+const GRID = 'hsl(var(--border))';
+const AXIS = { fontSize: 11, fill: 'hsl(var(--muted-foreground))' };
+const CURSOR_FILL = 'hsl(var(--muted) / 0.7)';
+
+const truncate = (v: string, n: number) => (v.length > n ? `${v.slice(0, n - 1)}…` : v);
+
+/** Category-axis label on one line (Recharts would otherwise wrap long names). */
+function RankTick({ x, y, payload }: { x?: number; y?: number; payload?: { value: string } }) {
+  const value = String(payload?.value ?? '');
+  return (
+    <text x={x} y={y} dy={4} textAnchor="end" fontSize={11} fill="hsl(var(--muted-foreground))">
+      <title>{value}</title>
+      {truncate(value, 20)}
+    </text>
+  );
+}
 
 export function ChartCard({
   title,
@@ -129,7 +144,7 @@ export function TimeBarChart({
         />
         <YAxis tickFormatter={(v) => axisFmt(v, format)} tick={AXIS} tickLine={false} axisLine={false} width={64} />
         <Tooltip
-          cursor={{ fill: 'hsl(214 25% 94% / 0.6)' }}
+          cursor={{ fill: CURSOR_FILL }}
           content={
             <ChartTooltip
               format={format}
@@ -173,7 +188,7 @@ export function TimeLineChart({
         />
         <YAxis tickFormatter={(v) => axisFmt(v, format)} tick={AXIS} tickLine={false} axisLine={false} width={64} />
         <Tooltip
-          cursor={{ stroke: 'hsl(215 16% 60%)', strokeDasharray: '3 3' }}
+          cursor={{ stroke: 'hsl(var(--muted-foreground))', strokeDasharray: '3 3' }}
           content={<ChartTooltip format={format} labelFormatter={(l) => bucketLabel(l, unit)} />}
         />
         {series.length > 1 && <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />}
@@ -185,8 +200,8 @@ export function TimeLineChart({
             name={s.name}
             stroke={SERIES[i]}
             strokeWidth={2}
-            dot={data.length <= 14 ? { r: 3, strokeWidth: 2, fill: '#fff' } : false}
-            activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }}
+            dot={data.length <= 14 ? { r: 3, strokeWidth: 2, fill: 'hsl(var(--card))' } : false}
+            activeDot={{ r: 5, stroke: 'hsl(var(--card))', strokeWidth: 2 }}
           />
         ))}
       </LineChart>
@@ -214,20 +229,21 @@ export function RankBarChart({
 }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
+      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 28, left: 0, bottom: 0 }}>
         <CartesianGrid horizontal={false} stroke={GRID} />
-        <XAxis type="number" tickFormatter={(v) => axisFmt(v, format)} tick={AXIS} tickLine={false} axisLine={false} />
-        <YAxis
-          type="category"
-          dataKey={labelKey}
+        <XAxis
+          type="number"
+          tickFormatter={(v) => axisFmt(v, format)}
           tick={AXIS}
           tickLine={false}
           axisLine={false}
-          width={120}
-          tickFormatter={(v: string) => (v.length > 18 ? `${v.slice(0, 17)}…` : v)}
+          tickCount={4}
+          minTickGap={16}
+          interval="preserveStartEnd"
         />
+        <YAxis type="category" dataKey={labelKey} tick={<RankTick />} tickLine={false} axisLine={false} width={132} interval={0} />
         <Tooltip
-          cursor={{ fill: 'hsl(214 25% 94% / 0.6)' }}
+          cursor={{ fill: CURSOR_FILL }}
           content={<ChartTooltip format={format} extra={extra} />}
         />
         <Bar dataKey={valueKey} name={valueName} fill={color} radius={[0, 4, 4, 0]} maxBarSize={22} />

@@ -56,6 +56,8 @@ interface ConfirmProps {
   confirmLabel?: string;
   destructive?: boolean;
   loading?: boolean;
+  /** Keeps the confirm button disabled, e.g. until a required reason is typed. */
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   children?: React.ReactNode;
 }
@@ -69,6 +71,7 @@ export function ConfirmDialog({
   confirmLabel = 'Confirm',
   destructive,
   loading,
+  confirmDisabled,
   onConfirm,
   children,
 }: ConfirmProps) {
@@ -89,6 +92,7 @@ export function ConfirmDialog({
             <Button
               variant={destructive ? 'destructive' : 'default'}
               loading={loading}
+              disabled={confirmDisabled}
               onClick={(e) => {
                 e.preventDefault();
                 onConfirm();

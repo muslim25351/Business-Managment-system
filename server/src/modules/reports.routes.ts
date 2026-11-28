@@ -110,7 +110,7 @@ reportsRouter.get('/me', async (req, res) => {
 // ------------------------------------------------------------------
 export const dashboardRouter = Router();
 
-dashboardRouter.get('/admin', adminOnly, async (_req, res) => {
+dashboardRouter.get('/admin', adminOnly, async (req, res) => {
   const { timezone } = await getSettings();
   const now = nowIn(timezone);
   const p = (s: typeof now, e: typeof now) => ({ start: s.toUTC().toJSDate(), end: e.toUTC().toJSDate() });
@@ -166,8 +166,13 @@ dashboardRouter.get('/admin', adminOnly, async (_req, res) => {
       take: 8,
       include: { salesperson: { select: { name: true } }, payments: { select: { method: true } } },
     }),
-    prisma.notification.findMany({ where: { isRead: false }, orderBy: { createdAt: 'desc' }, take: 6 }),
-    prisma.notification.count({ where: { isRead: false } }),
+    // "Alerts" are things that need attention; routine sale / delivery events stay on the Notifications page
+    prisma.notification.findMany({
+      where: { isRead: false, type: { notIn: ['SALE', 'STOCK_IN'] }, OR: [{ userId: null }, { userId: req.user!.id }] },
+      orderBy: { createdAt: 'desc' },
+      take: 6,
+    }),
+    prisma.notification.count({ where: { isRead: false, OR: [{ userId: null }, { userId: req.user!.id }] } }),
   ]);
 
   res.json({

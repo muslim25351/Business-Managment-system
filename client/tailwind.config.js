@@ -25,6 +25,12 @@ export default {
         sidebar: { DEFAULT: 'hsl(var(--sidebar))', foreground: 'hsl(var(--sidebar-foreground))' },
       },
       borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
+      // Opacity steps used by the UI (bg-white/6, bg-success/12 …) that are not in Tailwind's default scale
+      opacity: { 3: '0.03', 6: '0.06', 8: '0.08', 12: '0.12', 15: '0.15' },
+      boxShadow: {
+        card: '0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.04)',
+        lift: '0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.05)',
+      },
     },
   },
   plugins: [animate],

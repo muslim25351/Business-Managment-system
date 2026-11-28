@@ -27,6 +27,11 @@ A full-stack web application for running a household equipment and kitchen appli
 
 **Salesperson**
 - Personal dashboard, POS, product browsing with stock levels (no cost prices), their own sales history, personal daily and monthly reports, and receipt print or PDF.
+- The POS works with a USB barcode scanner: scanning a product's SKU (or typing it and pressing Enter) adds it to the cart. On phones and tablets a sticky bar keeps the total and **Checkout** in reach.
+
+**Interface**
+- Light and dark theme (follows the operating system until you pick one with the moon / sun button).
+- Responsive from phone to wide desktop; receipts print on 80 mm paper from any screen.
 - Can only apply discounts if the admin allows it, and only up to their limit.
 - Cannot manage products, stock, users, settings or business-wide finances. **This is enforced by the API**, not only hidden in the UI.
 
@@ -69,6 +74,8 @@ shop_managment/
 │       ├── components/     # layout, ui kit, charts, receipt
 │       ├── lib/            # api client, auth context, hooks, formatting, export (PDF/CSV)
 │       └── pages/          # one file per screen
+├── scripts/dev.mjs         # `npm run dev`: starts API + web app together
+├── docker-compose.yml      # optional local PostgreSQL for development
 ├── Dockerfile              # single-image production build (API + SPA)
 └── docs/API.md             # endpoint reference
 ```
@@ -79,12 +86,11 @@ shop_managment/
 
 ### Prerequisites
 - Node.js 20+ (22 recommended)
-- A Supabase project, or any PostgreSQL 14+ database
+- A Supabase project, or any PostgreSQL 14+ database (a local one works: see below)
 
 ### 1. Install dependencies
 ```bash
-cd server && npm install
-cd ../client && npm install
+npm run install:all          # same as: cd server && npm install && cd ../client && npm install
 ```
 
 ### 2. Configure the API
@@ -101,6 +107,17 @@ Edit `server/.env`:
 > In Supabase go to **Project Settings → Database → Connection string** and replace `[YOUR-PASSWORD]` with your database password. If the password contains special characters such as `@`, `#` or `/`, URL-encode them.
 > **Never commit `.env`.** It is in `.gitignore`.
 
+> **Error `tenant/user postgres.<ref> not found`?** Supabase cannot find a project with that reference on that pooler host. Copy both connection strings again from the dashboard rather than editing them by hand (the pooler host can be `aws-0-…` or `aws-1-…` depending on the project), and check that the project is not paused or deleted.
+
+**Using a local PostgreSQL instead of Supabase.** Any PostgreSQL 14+ works. Set `DATABASE_URL` and `DIRECT_URL` to the same plain connection string (no `pgbouncer` parameter). With Docker:
+```bash
+docker compose up -d db
+# server/.env
+DATABASE_URL="postgresql://shop:shop@localhost:5433/shop"
+DIRECT_URL="postgresql://shop:shop@localhost:5433/shop"
+```
+With a PostgreSQL you installed yourself, create a database (e.g. `createdb shop`) and use `postgresql://postgres:<password>@localhost:5432/shop` for both.
+
 ### 3. Create the database schema and seed it
 ```bash
 cd server
@@ -110,13 +127,21 @@ npm run db:seed        # settings, default categories, initial admin
 
 ### 4. Run
 ```bash
-# terminal 1
+npm run dev                       # from the project root: API + web app in one terminal
+```
+or in two terminals:
+```bash
 cd server && npm run dev          # API on http://localhost:4000
-
-# terminal 2
 cd client && npm run dev          # web app on http://localhost:5173
 ```
 Open http://localhost:5173 and log in with the admin credentials from `.env`.
+
+### 5. Optional: demo data
+To try the app with realistic data, run this **on an empty database** while the API is running:
+```bash
+npm run db:demo
+```
+It adds 19 household products (Permuze, Jebena, Rekbot, Yebuna Sini, Buna Mefcha, Sachii Stove, Mankiya and others) priced in ETB, deliveries, about 140 sales spread over the last 45 days, one refund, expenses and two salespeople (`sara@shop.local` and `daniel@shop.local`, password `Sales1234`). It also sets the currency to ETB and the timezone to Africa/Addis_Ababa. It refuses to run if any product already exists, so it can never mix demo data into a real shop.
 
 ### Initial admin setup (alternative)
 If you leave `ADMIN_EMAIL` empty, the seed creates no user. The first person to open the app then gets a **first-time setup** screen to create the owner account and set the shop name, currency and timezone. That screen disappears once any user exists.
@@ -178,11 +203,15 @@ The container applies pending migrations on start (`prisma migrate deploy`) and 
 
 | Location | Command | Purpose |
 |----------|---------|---------|
+| root | `npm run install:all` | install server and client dependencies |
+| root | `npm run dev` | API and web app together |
+| root | `npm run build` / `npm run typecheck` | build / typecheck both |
 | server | `npm run dev` | API with hot reload |
 | server | `npm run build` / `npm start` | production build / run |
 | server | `npm run db:migrate` | apply migrations (production-safe) |
 | server | `npm run db:migrate:dev` | create a new migration after editing `schema.prisma` |
 | server | `npm run db:seed` | seed settings, categories and admin |
+| server | `npm run db:demo` | load demo products, sales and expenses (empty database only, API running) |
 | server | `npm test` | unit tests |
 | server | `npm run test:e2e -- <api-url>` | end-to-end workflow test (fresh test DB only; creates data) |
 | client | `npm run dev` / `npm run build` | dev server / production bundle |

@@ -1,0 +1,19 @@
+{
+  "name": "shop-management",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Household Equipment Shop Management System: runs the API and web app together",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "typecheck": "npm --prefix server run typecheck && npm --prefix client run typecheck",
+    "test": "npm --prefix server test",
+    "db:migrate": "npm --prefix server run db:migrate",
+    "db:seed": "npm --prefix server run db:seed",
+    "db:demo": "npm --prefix server run db:demo"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

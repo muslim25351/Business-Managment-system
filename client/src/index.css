@@ -20,9 +20,9 @@
     --accent-foreground: 222 47% 11%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --success: 152 60% 36%;
+    --success: 152 60% 34%;
     --success-foreground: 0 0% 100%;
-    --warning: 35 92% 45%;
+    --warning: 32 92% 42%;
     --warning-foreground: 0 0% 100%;
     --border: 214 24% 88%;
     --input: 214 24% 84%;
@@ -32,15 +32,77 @@
     --sidebar-foreground: 213 30% 90%;
   }
 
+  .dark {
+    color-scheme: dark;
+    --background: 222 30% 8%;
+    --foreground: 210 30% 95%;
+    --card: 222 27% 11%;
+    --card-foreground: 210 30% 95%;
+    --popover: 222 27% 13%;
+    --popover-foreground: 210 30% 95%;
+    --primary: 213 85% 66%;
+    --primary-foreground: 222 47% 9%;
+    --secondary: 220 20% 18%;
+    --secondary-foreground: 210 30% 92%;
+    --muted: 220 20% 16%;
+    --muted-foreground: 215 16% 66%;
+    --accent: 38 92% 55%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 75% 62%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 55% 50%;
+    --success-foreground: 222 47% 9%;
+    --warning: 38 92% 58%;
+    --warning-foreground: 222 47% 9%;
+    --border: 220 18% 20%;
+    --input: 220 18% 25%;
+    --ring: 213 85% 66%;
+    --sidebar: 222 33% 6%;
+    --sidebar-foreground: 213 25% 85%;
+  }
+
   * {
     @apply border-border;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: 'cv11', 'ss01';
   }
+  ::selection {
+    @apply bg-primary/20;
+  }
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Thin, unobtrusive scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.35) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.3);
+    border-radius: 9999px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  /* Hide number input spinners: quantities use explicit +/- buttons */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
   }
 }
 

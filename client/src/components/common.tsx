@@ -1,3 +1,4 @@
+import type * as React from 'react';
 import type { ReactNode } from 'react';
 import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, Search, TrendingDown, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -44,20 +45,27 @@ export function StatCard({
     destructive: 'bg-destructive/10 text-destructive',
   }[tone];
   return (
-    <Card className="p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-          {loading ? (
-            <Skeleton className="mt-2 h-7 w-24" />
-          ) : (
-            <p className="mt-1 truncate text-2xl font-semibold tabular">{value}</p>
-          )}
-        </div>
-        {icon && <div className={cn('rounded-md p-2 [&_svg]:h-5 [&_svg]:w-5', toneCls)}>{icon}</div>}
+    <Card className="p-4 transition-shadow hover:shadow-lift">
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 truncate text-[13px] font-medium text-muted-foreground" title={label}>
+          {label}
+        </p>
+        {icon && <div className={cn('shrink-0 rounded-lg p-1.5 [&_svg]:h-4 [&_svg]:w-4', toneCls)}>{icon}</div>}
       </div>
+      {loading ? (
+        <Skeleton className="mt-2 h-7 w-24" />
+      ) : (
+        // Full card width for the figure; on wide multi-column grids it scales with the
+        // viewport so large amounts (e.g. "ETB 160,370.50") stay readable instead of truncating.
+        <p
+          className="mt-1 truncate text-2xl font-semibold tracking-tight tabular xl:text-[clamp(1.05rem,1.35vw,1.5rem)]"
+          title={typeof value === 'string' ? value : undefined}
+        >
+          {value}
+        </p>
+      )}
       {(hint || change !== undefined) && !loading && (
-        <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="mt-2 flex min-w-0 items-center gap-2 truncate text-xs text-muted-foreground">
           {change !== undefined && <ChangeIndicator value={change} />}
           {hint}
         </div>
@@ -81,7 +89,9 @@ export function ChangeIndicator({ value, invert }: { value: number | null | unde
 export function EmptyState({ title = 'Nothing here yet', description, action }: { title?: string; description?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
-      <Inbox className="h-10 w-10 text-muted-foreground/60" />
+      <div className="mb-1 rounded-full bg-muted p-3">
+        <Inbox className="h-7 w-7 text-muted-foreground/70" />
+      </div>
       <p className="font-medium">{title}</p>
       {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
@@ -180,19 +190,25 @@ export function SearchInput({
   placeholder = 'Search…',
   className,
   autoFocus,
+  onKeyDown,
+  inputRef,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
   className?: string;
   autoFocus?: boolean;
+  onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
+  inputRef?: React.Ref<HTMLInputElement>;
 }) {
   return (
     <div className={cn('relative', className)}>
       <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input
+        ref={inputRef}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
         placeholder={placeholder}
         className="pl-8"
         autoFocus={autoFocus}

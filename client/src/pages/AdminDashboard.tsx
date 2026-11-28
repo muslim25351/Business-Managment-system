@@ -2,16 +2,18 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  Bell,
   Boxes,
   CalendarDays,
   CalendarRange,
+  CheckCircle2,
   DollarSign,
   Package,
+  PackagePlus,
   PackageX,
   PiggyBank,
   Receipt,
   ShoppingCart,
-  TrendingUp,
   Wallet,
 } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -243,7 +245,9 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent className="p-0">
             {d && d.outOfStock.length + d.lowStock.length === 0 ? (
-              <p className="px-5 pb-5 text-sm text-muted-foreground">All products are above their minimum stock level.</p>
+              <div className="mx-5 mb-5 flex items-center gap-3 rounded-md bg-success/8 p-4 text-sm text-success">
+                <CheckCircle2 className="h-5 w-5 shrink-0" /> All products are above their minimum stock level.
+              </div>
             ) : (
               <Table>
                 <THead>
@@ -252,6 +256,7 @@ export default function AdminDashboard() {
                     <TH className="text-right">Qty</TH>
                     <TH className="text-right">Min</TH>
                     <TH>Status</TH>
+                    <TH className="w-24" />
                   </TR>
                 </THead>
                 <TBody>
@@ -265,6 +270,13 @@ export default function AdminDashboard() {
                       <TD className="text-right tabular text-muted-foreground">{p.minStockLevel}</TD>
                       <TD>
                         <StockBadge status={p.status} />
+                      </TD>
+                      <TD className="text-right">
+                        <Button variant="outline" size="sm" asChild>
+                          <Link to={`/stock-in?productId=${p.id}`}>
+                            <PackagePlus /> Restock
+                          </Link>
+                        </Button>
                       </TD>
                     </TR>
                   ))}
@@ -325,7 +337,7 @@ export default function AdminDashboard() {
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4" /> Unread alerts
+              <Bell className="h-4 w-4" /> Needs attention
             </CardTitle>
             <Button variant="link" size="sm" asChild>
               <Link to="/notifications">All notifications</Link>
@@ -333,8 +345,11 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent className="space-y-2">
             {d.alerts.map((a) => (
-              <div key={a.id} className="flex items-start justify-between gap-3 rounded-md border p-3 text-sm">
-                <div>
+              <div key={a.id} className="flex items-start gap-3 rounded-md border p-3 text-sm">
+                <AlertTriangle
+                  className={`mt-0.5 h-4 w-4 shrink-0 ${a.type === 'OUT_OF_STOCK' || a.type === 'ADJUSTMENT' ? 'text-destructive' : 'text-warning'}`}
+                />
+                <div className="min-w-0 flex-1">
                   <p className="font-medium">{a.title}</p>
                   <p className="text-muted-foreground">{a.message}</p>
                 </div>

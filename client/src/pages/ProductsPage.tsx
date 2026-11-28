@@ -13,7 +13,7 @@ import type { Product } from '@/lib/types';
 import { Field, PageHeader, Pagination, QueryState, SearchInput, StockBadge, EmptyState } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Modal } from '@/components/ui/dialog';
-import { Card, Input, NativeSelect, Table, TBody, TD, TH, THead, TR, Textarea } from '@/components/ui/primitives';
+import { Card, Input, NativeSelect, Switch, Table, TBody, TD, TH, THead, TR, Textarea } from '@/components/ui/primitives';
 import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from '@/components/ui/dropdown';
 import { AdjustStockDialog } from './InventoryPage';
 
@@ -83,8 +83,8 @@ export default function ProductsPage() {
             <option value="OUT_OF_STOCK">Out of stock</option>
           </NativeSelect>
           {isAdmin && (
-            <label className="flex items-center gap-2 text-sm text-muted-foreground md:ml-auto">
-              <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} />
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground md:ml-auto">
+              <Switch checked={archived} onCheckedChange={setArchived} />
               Show archived
             </label>
           )}

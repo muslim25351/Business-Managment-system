@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/primitives';
 import { Field } from '@/components/common';
 import { passwordRule } from '@/components/ChangePasswordDialog';
-import { AuthShell } from './LoginPage';
+import { AuthShell, PasswordInput } from './LoginPage';
 
 const schema = z
   .object({
@@ -71,7 +71,7 @@ export default function SetupPage() {
 
   const e = form.formState.errors;
   return (
-    <AuthShell title="Welcome! Let's set up your shop" subtitle="Create the owner (administrator) account">
+    <AuthShell title="Set up your shop" subtitle="Create the owner (administrator) account. This screen is shown only once.">
       <form className="space-y-3" onSubmit={form.handleSubmit((v) => m.mutate(v))} noValidate>
         <Field label="Shop name" error={e.shopName?.message} required>
           <Input {...form.register('shopName')} placeholder="e.g. Home & Kitchen Store" />
@@ -84,10 +84,10 @@ export default function SetupPage() {
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Password" error={e.password?.message} required>
-            <Input type="password" {...form.register('password')} autoComplete="new-password" />
+            <PasswordInput {...form.register('password')} autoComplete="new-password" />
           </Field>
           <Field label="Confirm" error={e.confirm?.message} required>
-            <Input type="password" {...form.register('confirm')} autoComplete="new-password" />
+            <PasswordInput {...form.register('confirm')} autoComplete="new-password" />
           </Field>
         </div>
         <div className="grid grid-cols-3 gap-3">

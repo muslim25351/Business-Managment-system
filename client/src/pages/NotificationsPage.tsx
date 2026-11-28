@@ -8,7 +8,7 @@ import type { Notification } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { EmptyState, PageHeader, Pagination, QueryState } from '@/components/common';
 import { Button } from '@/components/ui/button';
-import { Card, NativeSelect } from '@/components/ui/primitives';
+import { Card, NativeSelect, Switch } from '@/components/ui/primitives';
 
 const ICONS: Record<Notification['type'], { icon: React.ComponentType<{ className?: string }>; cls: string; label: string }> = {
   LOW_STOCK: { icon: AlertTriangle, cls: 'bg-warning/15 text-warning', label: 'Low stock' },
@@ -56,8 +56,8 @@ export default function NotificationsPage() {
               </option>
             ))}
           </NativeSelect>
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            <input type="checkbox" checked={unread} onChange={(e) => setUnread(e.target.checked)} /> Unread only
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+            <Switch checked={unread} onCheckedChange={setUnread} /> Unread only
           </label>
         </div>
         <QueryState query={q} isEmpty={!q.data?.data.length} cols={3} empty={<EmptyState title="You're all caught up" />}>
